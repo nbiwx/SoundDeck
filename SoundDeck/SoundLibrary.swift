@@ -8,9 +8,9 @@ enum SoundImportError: LocalizedError {
         switch self {
         case .bookmarkFailed(let underlying):
             let ns = underlying as NSError
-            return "Could not keep access to that file: \(ns.localizedDescription) [\(ns.domain) \(ns.code)]"
+            return "无法保留对该文件的访问权限：\(ns.localizedDescription) [\(ns.domain) \(ns.code)]"
         case .duplicate(let name):
-            return "“\(name)” is already in the deck."
+            return "“\(name)”已在音效板中。"
         }
     }
 }
@@ -46,8 +46,9 @@ final class SoundLibrary: ObservableObject {
         // Spread untinted pads across the palette so a fresh deck reads as a deck
         // rather than a wall of identical blue.
         let palette = SoundTint.allCases.filter { $0 != .none }
-        for index in sounds.indices where sounds[index].tint == .none {
+        for index in sounds.indices where !sounds[index].tintChosen {
             sounds[index].tint = palette[index % palette.count]
+            sounds[index].tintChosen = true
             changed = true
         }
         if changed { save() }
@@ -64,7 +65,7 @@ final class SoundLibrary: ObservableObject {
     @discardableResult
     func addSound(url: URL) throws -> SoundItem {
         let fileName = url.lastPathComponent
-        if sounds.contains(where: { !$0.isBundled && $0.name == fileName }) {
+        if sounds.contains(where: { !$0.isBundled && $0.fileName == fileName }) {
             throw SoundImportError.duplicate(name: fileName)
         }
         // The picker hands back a URL whose scope must be open to bookmark it.
@@ -190,6 +191,7 @@ final class SoundLibrary: ObservableObject {
             var item = SoundItem(name: name)
             item.hotKey = index < 9 ? String(index + 1) : (index == 9 ? "0" : nil)
             item.tint = SoundTint.allCases[(index % (SoundTint.allCases.count - 1)) + 1]
+            item.tintChosen = true
             sounds.append(item)
         }
         save()
@@ -202,10 +204,10 @@ final class SoundLibrary: ObservableObject {
     private func replaceMissingBundledSounds() {
         let names = bundledFileNames()
         guard !names.isEmpty else { return }
-        let isMissing = { (item: SoundItem) in item.isBundled && !names.contains(item.name) }
+        let isMissing = { (item: SoundItem) in item.isBundled && !names.contains(item.fileName) }
         guard sounds.contains(where: isMissing) else { return }
         sounds.removeAll(where: isMissing)
-        let present = Set(sounds.filter(\.isBundled).map(\.name))
+        let present = Set(sounds.filter(\.isBundled).map(\.fileName))
         sounds.insert(contentsOf: names.filter { !present.contains($0) }.map { SoundItem(name: $0) }, at: 0)
         print("[DEBUG] Replaced missing bundled sounds")
         save()

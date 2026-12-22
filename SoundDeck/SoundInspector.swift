@@ -55,7 +55,7 @@ struct SoundInspector: View {
                     Text(emoji).font(.system(size: 16))
                 }
             }
-            TextField("Name", text: $name)
+            TextField("名称", text: $name)
                 .textFieldStyle(.plain)
                 .font(.system(size: 15, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.textPrimary)
@@ -65,11 +65,11 @@ struct SoundInspector: View {
     private var trimSection: some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack {
-                Text("Trim")
+                Text("裁剪")
                     .font(.system(size: 11, weight: .semibold, design: .rounded))
                     .foregroundStyle(Theme.textSecondary)
                 Spacer()
-                Text("\(format(trimStart)) to \(format(trimEnd))  ·  \(format(max(0, trimEnd - trimStart))) long")
+                Text("\(format(trimStart)) 至 \(format(trimEnd))  ·  时长 \(format(max(0, trimEnd - trimStart)))")
                     .font(.system(size: 10, design: .monospaced))
                     .foregroundStyle(Theme.textTertiary)
             }
@@ -84,7 +84,7 @@ struct SoundInspector: View {
             .frame(height: 66)
 
             HStack(spacing: 8) {
-                Button("Reset") {
+                Button("重置") {
                     trimStart = 0
                     trimEnd = duration
                 }
@@ -99,7 +99,7 @@ struct SoundInspector: View {
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "play.fill").font(.system(size: 9))
-                        Text("Preview").font(.system(size: 10.5, weight: .medium, design: .rounded))
+                        Text("试听").font(.system(size: 10.5, weight: .medium, design: .rounded))
                     }
                     .foregroundStyle(Theme.accentBright)
                 }
@@ -130,7 +130,7 @@ struct SoundInspector: View {
 
             HStack(spacing: 14) {
                 Toggle(isOn: $loops) {
-                    Text("Loop").font(.system(size: 11.5, design: .rounded))
+                    Text("循环").font(.system(size: 11.5, design: .rounded))
                 }
                 .toggleStyle(.switch)
                 .controlSize(.mini)
@@ -139,7 +139,7 @@ struct SoundInspector: View {
                 Spacer()
 
                 Picker("", selection: $hotKey) {
-                    Text("No key").tag("")
+                    Text("无按键").tag("")
                     ForEach((1...9).map(String.init) + ["0"], id: \.self) { key in
                         Text(key).tag(key)
                     }
@@ -169,7 +169,7 @@ struct SoundInspector: View {
 
                 Picker("", selection: $emoji) {
                     ForEach(emojiChoices, id: \.self) { choice in
-                        Text(choice.isEmpty ? "None" : choice).tag(choice)
+                        Text(choice.isEmpty ? "无" : choice).tag(choice)
                     }
                 }
                 .labelsHidden()
@@ -182,8 +182,8 @@ struct SoundInspector: View {
     private var footer: some View {
         HStack {
             Spacer()
-            Button("Cancel", action: dismiss)
-            Button("Save", action: commit)
+            Button("取消", action: dismiss)
+            Button("保存", action: commit)
                 .keyboardShortcut(.defaultAction)
         }
     }
@@ -235,6 +235,7 @@ struct SoundInspector: View {
             item.volume = volume
             item.loops = loops
             item.tint = tint
+            item.tintChosen = true
             item.emoji = emoji.isEmpty ? nil : emoji
             item.hotKey = hotKey.isEmpty ? nil : hotKey
             item.trimStart = trimStart

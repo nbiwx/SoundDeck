@@ -158,15 +158,15 @@ struct SoundTile: View {
 
     @ViewBuilder
     private var menu: some View {
-        Button("Play") { play() }
-        if isPlaying { Button("Stop") { stop() } }
+        Button("播放") { play() }
+        if isPlaying { Button("停止") { stop() } }
         Divider()
-        Button("Edit…") { openInspector() }
+        Button("编辑…") { openInspector() }
 
-        Menu("Colour") {
+        Menu("颜色") {
             ForEach(SoundTint.allCases) { option in
                 Button {
-                    update { $0.tint = option }
+                    update { $0.tint = option; $0.tintChosen = true }
                 } label: {
                     HStack {
                         Text(option.label)
@@ -176,26 +176,26 @@ struct SoundTile: View {
             }
         }
 
-        Menu("Icon") {
-            Button("None") { update { $0.emoji = nil } }
+        Menu("图标") {
+            Button("无") { update { $0.emoji = nil } }
             ForEach(["🔔", "💥", "🎺", "🥁", "⚡️", "🎉", "😂", "👏", "🚨", "💧", "🐸", "🎸"], id: \.self) { emoji in
                 Button(emoji) { update { $0.emoji = emoji } }
             }
         }
 
-        Menu("Hotkey") {
-            Button("None") { update { $0.hotKey = nil } }
+        Menu("快捷键") {
+            Button("无") { update { $0.hotKey = nil } }
             ForEach((1...9).map(String.init) + ["0"], id: \.self) { key in
                 Button(key) { update { $0.hotKey = key } }
             }
         }
 
-        Toggle("Loop", isOn: Binding(
+        Toggle("循环", isOn: Binding(
             get: { sound.loops },
             set: { newValue in update { $0.loops = newValue } }
         ))
 
         Divider()
-        Button("Remove", role: .destructive) { remove() }
+        Button("移除", role: .destructive) { remove() }
     }
 }

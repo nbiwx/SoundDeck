@@ -17,8 +17,12 @@ enum SoundTint: String, Codable, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .none: return "None"
-        default: return rawValue.capitalized
+        case .none: return "无"
+        case .amber: return "琥珀"
+        case .rose: return "玫红"
+        case .violet: return "紫罗兰"
+        case .teal: return "青绿"
+        case .lime: return "青柠"
         }
     }
 }
@@ -27,6 +31,8 @@ struct SoundItem: Identifiable, Codable, Equatable {
     let id: UUID
     /// Display name. Defaults to the file name but is renamable.
     var name: String
+    /// On-disk file name. A rename does not change it, so bundled sounds keep resolving.
+    var fileName: String
     var bookmarkData: Data?
     let isBundled: Bool
     /// Whether `bookmarkData` was created with `.withSecurityScope`. A bookmark must
@@ -40,31 +46,40 @@ struct SoundItem: Identifiable, Codable, Equatable {
     var trimStart: Double
     var trimEnd: Double?
     var tint: SoundTint
+    /// True once the colour has been chosen — including deliberately choosing "无".
+    /// Lets a fresh or legacy pad get a palette colour once, without overriding the choice later.
+    var tintChosen: Bool
     var emoji: String?
     /// Single character used as this sound's keyboard trigger.
     var hotKey: String?
 
     // For bundled
     init(name: String) {
+        self.init(name: name, isBundled: true)
+    }
+
+    // For imported
+    init(name: String, bookmarkData: Data, isSecurityScoped: Bool) {
+        self.init(name: name, isBundled: false)
+        self.bookmarkData = bookmarkData
+        self.isSecurityScoped = isSecurityScoped
+    }
+
+    private init(name: String, isBundled: Bool) {
         self.id = UUID()
         self.name = name
+        self.fileName = name
         self.bookmarkData = nil
-        self.isBundled = true
+        self.isBundled = isBundled
         self.isSecurityScoped = false
         self.volume = 1
         self.loops = false
         self.trimStart = 0
         self.trimEnd = nil
         self.tint = .none
+        self.tintChosen = false
         self.emoji = nil
         self.hotKey = nil
-    }
-
-    // For imported
-    init(name: String, bookmarkData: Data, isSecurityScoped: Bool) {
-        self.init(name: name)
-        self.bookmarkData = bookmarkData
-        self.isSecurityScoped = isSecurityScoped
     }
 
     // Every added field is decoded leniently. Libraries written by earlier builds must
@@ -73,6 +88,7 @@ struct SoundItem: Identifiable, Codable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id)
         name = try c.decode(String.self, forKey: .name)
+        fileName = try c.decodeIfPresent(String.self, forKey: .fileName) ?? name
         bookmarkData = try c.decodeIfPresent(Data.self, forKey: .bookmarkData)
         isBundled = try c.decode(Bool.self, forKey: .isBundled)
         isSecurityScoped = try c.decodeIfPresent(Bool.self, forKey: .isSecurityScoped) ?? false
@@ -81,6 +97,8 @@ struct SoundItem: Identifiable, Codable, Equatable {
         trimStart = try c.decodeIfPresent(Double.self, forKey: .trimStart) ?? 0
         trimEnd = try c.decodeIfPresent(Double.self, forKey: .trimEnd)
         tint = try c.decodeIfPresent(SoundTint.self, forKey: .tint) ?? .none
+        // Libraries written before this flag existed: treat a non-"none" tint as chosen.
+        tintChosen = try c.decodeIfPresent(Bool.self, forKey: .tintChosen) ?? (tint != .none)
         emoji = try c.decodeIfPresent(String.self, forKey: .emoji)
         hotKey = try c.decodeIfPresent(String.self, forKey: .hotKey)
     }
@@ -95,7 +113,7 @@ struct SoundItem: Identifiable, Codable, Equatable {
         if isBundled {
             guard let resourceURL = Bundle.main.resourceURL else { return nil }
             return SoundResolution(
-                url: resourceURL.appendingPathComponent(name),
+                url: resourceURL.appendingPathComponent(fileName),
                 refreshedBookmark: nil,
                 needsSecurityScope: false
             )

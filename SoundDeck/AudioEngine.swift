@@ -24,6 +24,7 @@ final class AudioEngine: ObservableObject {
         let soundID: UUID
         let player: AVAudioPlayerNode
         let mixer: AVAudioMixerNode
+        let buffer: AVAudioPCMBuffer
         let scopedURL: URL?
         let duration: Double
         let startOffset: Double
@@ -31,10 +32,11 @@ final class AudioEngine: ObservableObject {
         var fadeTimer: Timer?
 
         init(soundID: UUID, player: AVAudioPlayerNode, mixer: AVAudioMixerNode,
-             scopedURL: URL?, duration: Double, startOffset: Double) {
+             buffer: AVAudioPCMBuffer, scopedURL: URL?, duration: Double, startOffset: Double) {
             self.soundID = soundID
             self.player = player
             self.mixer = mixer
+            self.buffer = buffer
             self.scopedURL = scopedURL
             self.duration = duration
             self.startOffset = startOffset
@@ -51,13 +53,13 @@ final class AudioEngine: ObservableObject {
         var errorDescription: String? {
             switch self {
             case .unresolved(let name):
-                return "Could not locate “\(name)”. It may have been moved or deleted."
+                return "找不到“\(name)”。它可能已被移动或删除。"
             case .unreadable(let path):
-                return "No permission to read the file at \(path)."
+                return "没有权限读取文件：\(path)。"
             case .decodeFailed(let underlying):
-                return "Could not play that sound: \(underlying.localizedDescription)"
+                return "无法播放该音效：\(underlying.localizedDescription)"
             case .engineFailed(let underlying):
-                return "Audio engine could not start: \(underlying.localizedDescription)"
+                return "音频引擎无法启动：\(underlying.localizedDescription)"
             }
         }
     }
@@ -161,16 +163,47 @@ final class AudioEngine: ObservableObject {
             return
         }
 
+        // Read the trimmed window into memory once. Scheduling the file segment
+        // directly can complete immediately when the segment is shorter than the
+        // file on current macOS, which cuts trimmed sounds off before a single frame.
+        let buffer: AVAudioPCMBuffer
+        do {
+            guard let pcm = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: frameCount) else {
+                engine.detach(player)
+                engine.detach(mixer)
+                if didAccess { url.stopAccessingSecurityScopedResource() }
+                throw PlaybackError.decodeFailed(underlying: NSError(
+                    domain: NSCocoaErrorDomain, code: -1,
+                    userInfo: [NSLocalizedDescriptionKey: "无法分配音频缓冲区"]
+                ))
+            }
+            file.framePosition = startFrame
+            try file.read(into: pcm, frameCount: frameCount)
+            guard pcm.frameLength > 0 else {
+                engine.detach(player)
+                engine.detach(mixer)
+                if didAccess { url.stopAccessingSecurityScopedResource() }
+                return
+            }
+            buffer = pcm
+        } catch {
+            engine.detach(player)
+            engine.detach(mixer)
+            if didAccess { url.stopAccessingSecurityScopedResource() }
+            throw PlaybackError.decodeFailed(underlying: error)
+        }
+
         let voice = Voice(
             soundID: sound.id,
             player: player,
             mixer: mixer,
+            buffer: buffer,
             scopedURL: didAccess ? url : nil,
             duration: end - start,
             startOffset: start
         )
 
-        schedule(file: file, on: voice, startFrame: startFrame, frameCount: frameCount, loops: sound.loops)
+        schedule(buffer, on: voice, loops: sound.loops)
 
         player.play()
         voices[voice.id] = voice
@@ -181,24 +214,14 @@ final class AudioEngine: ObservableObject {
         loadWaveform(for: url)
     }
 
-    /// Re-schedules on completion when looping, so a loop survives arbitrary lengths
-    /// without pre-buffering the whole file repeatedly.
-    private func schedule(file: AVAudioFile, on voice: Voice,
-                          startFrame: AVAudioFramePosition, frameCount: AVAudioFrameCount,
-                          loops: Bool) {
-        voice.player.scheduleSegment(
-            file,
-            startingFrame: startFrame,
-            frameCount: frameCount,
-            at: nil
-        ) { [weak self] in
-            // Completion arrives on an audio thread.
-            Task { @MainActor in
-                guard let self, let live = self.voices[voice.id] else { return }
-                if loops {
-                    live.startedAt = CACurrentMediaTime()
-                    self.schedule(file: file, on: live, startFrame: startFrame, frameCount: frameCount, loops: true)
-                } else {
+    private func schedule(_ buffer: AVAudioPCMBuffer, on voice: Voice, loops: Bool) {
+        if loops {
+            voice.player.scheduleBuffer(buffer, at: nil, options: .loops, completionHandler: nil)
+        } else {
+            voice.player.scheduleBuffer(buffer, at: nil, options: []) { [weak self] in
+                // Completion arrives on an audio thread.
+                Task { @MainActor in
+                    guard let self, let live = self.voices[voice.id] else { return }
                     self.retire(live)
                 }
             }
@@ -366,7 +389,7 @@ final class AudioEngine: ObservableObject {
     var selectedDeviceName: String {
         guard let selectedDeviceUID,
               let device = outputDevices.first(where: { $0.uid == selectedDeviceUID }) else {
-            return "System Default"
+            return "系统默认"
         }
         return device.name
     }

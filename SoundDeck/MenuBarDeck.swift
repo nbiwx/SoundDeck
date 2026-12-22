@@ -71,9 +71,9 @@ struct MenuBarDeck: View {
         VStack(alignment: .leading, spacing: 9) {
             Toggle(isOn: $globalHotKeys) {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Global hotkeys")
+                    Text("全局快捷键")
                         .font(.system(size: 11.5, weight: .medium, design: .rounded))
-                    Text("\(GlobalHotKeys.modifierDescription) + a sound's key, from any app")
+                    Text("在任何应用中按 \(GlobalHotKeys.modifierDescription) + 音效按键")
                         .font(.system(size: 9.5, design: .rounded))
                         .foregroundStyle(Theme.textTertiary)
                 }
@@ -96,13 +96,13 @@ struct MenuBarDeck: View {
             }
 
             HStack {
-                Button("Open Deck") {
+                Button("打开主界面") {
                     NSApp.activate(ignoringOtherApps: true)
                     NSApp.windows.first(where: { $0.canBecomeMain })?.makeKeyAndOrderFront(nil)
                 }
                 .font(.system(size: 11, design: .rounded))
                 Spacer()
-                Button("Quit") { NSApp.terminate(nil) }
+                Button("退出") { NSApp.terminate(nil) }
                     .font(.system(size: 11, design: .rounded))
             }
             .buttonStyle(.plain)

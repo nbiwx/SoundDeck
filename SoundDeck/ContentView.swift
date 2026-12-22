@@ -50,8 +50,8 @@ struct ContentView: View {
             }
         }
         .onDrop(of: [.fileURL], isTargeted: $isDropTargeted, perform: handleDrop)
-        .alert("Something went wrong", isPresented: $showAlert) {
-            Button("OK", role: .cancel) {}
+        .alert("出错了", isPresented: $showAlert) {
+            Button("确定", role: .cancel) {}
         } message: {
             Text(alertMessage)
         }
@@ -91,7 +91,7 @@ struct ContentView: View {
                     Text("Sound Deck")
                         .font(.system(size: 19, weight: .bold, design: .rounded))
                         .foregroundStyle(Theme.textPrimary)
-                    Text("\(library.sounds.count) sound\(library.sounds.count == 1 ? "" : "s")")
+                    Text("\(library.sounds.count) 个音效")
                         .font(.system(size: 11, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.textTertiary)
                 }
@@ -102,7 +102,7 @@ struct ContentView: View {
 
             outputMenu
 
-            ChromeButton(title: "Add", icon: "plus", prominent: true) {
+            ChromeButton(title: "添加", icon: "plus", prominent: true) {
                 showingFileImporter = true
             }
         }
@@ -113,7 +113,7 @@ struct ContentView: View {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Theme.textTertiary)
-            TextField("Search", text: $library.searchText)
+            TextField("搜索", text: $library.searchText)
                 .textFieldStyle(.plain)
                 .font(.system(size: 12.5, design: .rounded))
                 .foregroundStyle(Theme.textPrimary)
@@ -148,23 +148,23 @@ struct ContentView: View {
                 engine.selectOutputDevice(uid: nil)
             } label: {
                 HStack {
-                    Text("System Default")
+                    Text("系统默认")
                     if engine.selectedDeviceUID == nil { Image(systemName: "checkmark") }
                 }
             }
             let virtual = engine.outputDevices.filter(\.isLikelyVirtual)
             if !virtual.isEmpty {
                 Divider()
-                Section("Virtual") {
+                Section("虚拟设备") {
                     ForEach(virtual) { device in deviceButton(device) }
                 }
             }
             Divider()
-            Section("All Outputs") {
+            Section("全部输出") {
                 ForEach(engine.outputDevices) { device in deviceButton(device) }
             }
             Divider()
-            Button("Refresh Devices") { engine.refreshDevices() }
+            Button("刷新设备") { engine.refreshDevices() }
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: "hifispeaker.and.appletv")
@@ -211,7 +211,7 @@ struct ContentView: View {
                         .font(.system(size: 12, weight: .semibold, design: .rounded))
                         .foregroundStyle(engine.playingIDs.isEmpty ? Theme.textTertiary : Theme.textPrimary)
                         .lineLimit(1)
-                    Text(engine.playingIDs.isEmpty ? "Idle" : "\(engine.playingIDs.count) playing")
+                    Text(engine.playingIDs.isEmpty ? "空闲" : "正在播放 \(engine.playingIDs.count) 个")
                         .font(.system(size: 10, weight: .medium, design: .rounded))
                         .foregroundStyle(Theme.textTertiary)
                 }
@@ -250,7 +250,7 @@ struct ContentView: View {
     private var nowPlayingTitle: String {
         guard let id = engine.focusedSoundID,
               let sound = library.sounds.first(where: { $0.id == id }) else {
-            return "Nothing playing"
+            return "未在播放"
         }
         return sound.name
     }
@@ -309,12 +309,12 @@ struct ContentView: View {
             Image(systemName: library.searchText.isEmpty ? "waveform.badge.plus" : "magnifyingglass")
                 .font(.system(size: 34, weight: .light))
                 .foregroundStyle(Theme.textTertiary)
-            Text(library.searchText.isEmpty ? "Your deck is empty" : "No matches")
+            Text(library.searchText.isEmpty ? "音效板是空的" : "无匹配结果")
                 .font(.system(size: 15, weight: .semibold, design: .rounded))
                 .foregroundStyle(Theme.textSecondary)
             Text(library.searchText.isEmpty
-                 ? "Drop audio files here, or use Add."
-                 : "Nothing matches “\(library.searchText)”.")
+                 ? "把音频文件拖到这里，或点“添加”。"
+                 : "没有“\(library.searchText)”的匹配结果。")
                 .font(.system(size: 12, design: .rounded))
                 .foregroundStyle(Theme.textTertiary)
         }
@@ -325,19 +325,19 @@ struct ContentView: View {
     private var footer: some View {
         HStack(spacing: 10) {
             HStack(spacing: 5) {
-                KeyCap(key: "space")
-                Text("stop")
+                KeyCap(key: "空格")
+                Text("停止")
                 KeyCap(key: "⏎")
-                Text("replay")
+                Text("重播")
                 KeyCap(key: "1-9")
-                Text("trigger")
+                Text("触发")
             }
             .font(.system(size: 10.5, weight: .medium, design: .rounded))
             .foregroundStyle(Theme.textTertiary)
 
             Spacer()
 
-            ChromeButton(title: "Stop All", icon: "stop.fill") {
+            ChromeButton(title: "全部停止", icon: "stop.fill") {
                 engine.stopAll()
             }
             .opacity(engine.playingIDs.isEmpty ? 0.45 : 1)
@@ -356,7 +356,7 @@ struct ContentView: View {
                 VStack(spacing: 8) {
                     Image(systemName: "square.and.arrow.down")
                         .font(.system(size: 28, weight: .medium))
-                    Text("Drop to add sounds")
+                    Text("松开以添加音效")
                         .font(.system(size: 14, weight: .semibold, design: .rounded))
                 }
                 .foregroundStyle(Theme.accentBright)
@@ -401,7 +401,7 @@ struct ContentView: View {
         if errors.count == 1 {
             present(first)
         } else {
-            alertMessage = "\(errors.count) files could not be added. First problem: \(first.localizedDescription)"
+            alertMessage = "\(errors.count) 个文件无法添加。第一个问题：\(first.localizedDescription)"
             showAlert = true
         }
     }
