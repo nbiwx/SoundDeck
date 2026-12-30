@@ -1,29 +1,29 @@
-# Sound Deck fork • Agent rules V1.0
+# Sound Deck 分支 · Agent 协作规则 V1.0
 
-Use Simplified Chinese for owner updates. Follow [CLAUDE.md](CLAUDE.md) for technical English in documentation, comments and commit messages. Read the [README](README.md) and the instructions on the target branch. Ask about unclear acceptance criteria. Continue independent work.
+向所有者汇报时使用简体中文。技术文档、代码注释和提交信息遵循 [CLAUDE.md](CLAUDE.md) 中的英文规范。先阅读 [README](README.md) 和目标任务分支上的说明。验收标准不明确时主动询问，同时继续不依赖答案的工作。
 
-## Protect the Chinese build
+## 保护中文构建
 
-- Keep `zh-cn` as a long-lived branch. This file describes the fork policy on `main`. Earlier branches can have different instructions. Read the fork policy before work on a Chinese update.
-- Check the base commit and the changes to playback and persistence. Preserve those fixes when you update labels. Compare the actual Swift sources. Do not assume that all changes are text changes.
-- Use a separate work branch for upstream updates. Keep the last tested commit and package. Do not overwrite `zh-cn` or submit it as a disposable pull request branch. Get approval after device tests before replacing a stable build.
-- Use the Xcode project for builds. Check the active target and its version settings. The root `Info.plist` can be obsolete. Preserve the app ID, signing method, library paths and access to imported sounds.
-- Use the test library. Never reset the user's sound library. Test launch, import, playback, saved pads, hotkeys and Chinese labels after a restart. Test data migration on a copy. Back up data and verify recovery before a risky change.
+- 保留 `zh-cn` 作为长期分支。本文件说明本 fork 的协作策略，较早分支可能有不同说明。进行中文更新前先核对目标分支上的策略。
+- 核对基线提交以及播放和持久化相关改动。更新文案时保留这些修复。对照实际 Swift 源码，不要假设所有改动都只是文本替换。
+- 上游更新使用独立工作分支。保留最近一次已测试的提交和安装包。不要覆盖 `zh-cn`，也不要把它当作合并后即删除的临时 PR 分支。完成设备测试并获所有者批准后，才能替换稳定版。
+- 使用 Xcode 工程构建。核对当前活动 target 及其版本设置，根目录 `Info.plist` 可能已过时。保留应用 ID、签名方式、库路径以及导入音频的访问权限。
+- 使用测试曲库，禁止重置用户的音效库。测试启动、导入、播放、已保存的音板、快捷键和中文字案在重启后的表现。数据迁移先在副本上验证；高风险改动前备份数据并确认可恢复。
 
-Run the applicable checks on a Mac. Record any checks that the current branch or machine cannot run.
+在 Mac 上运行适用的检查；记录当前分支或机器无法执行的检查。
 
 ```sh
 xcodebuild -project SoundDeck.xcodeproj -scheme SoundDeck -configuration Debug build
 xcodebuild -project SoundDeck.xcodeproj -scheme SoundDeck -destination 'platform=macOS' -only-testing:SoundDeckTests test
 ```
 
-## Work and delivery
+## 工作与交付
 
-- Check the branch, staged changes, `git status` and the latest commits. Use `git fetch` on the correct remote before you compare histories. Identify the writable fork and the upstream repository. Report offline checks. Use one local clone per machine and a separate worktree for each concurrent task.
-- Preserve other changes. Stage only the intended paths or hunks. Review `git diff --cached`. Never stage the full tree with `git add .`. Use a short commit message with a `feat:`, `fix:`, `docs:` or `chore:` prefix.
-- For each substantial change, increment the applicable fork version once, update the change log and make a local Git commit. Keep the upstream base version identifiable. Use `docs/CHANGELOG.md` if no log exists. Preserve the app version for documentation changes. Confirm incompatible changes with the owner.
-- Keep the README short. Put detailed notes in `docs/`. Keep temporary files, credentials, recordings, signing files and build products out of Git.
-- For a handoff, record the branch, base, code commit, target version, owner, checks and next step. Use one task record under `docs/handoffs/` when necessary. Verify the commit on the next machine. A local commit is only on that machine until transfer. Do not increment the version again during a handoff.
-- Get explicit approval for a push, merge, tag, release or installation. Get specific approval for deletion, a force push or a visibility change. Verify remote commits after a push.
-- Keep development and test builds separate from stable builds. Require device tests and owner approval for stable status. Keep the source commit, tested package, checksum and test results in a separate backup.
-- Report changes, version, branch, commit, tests, untested behavior, risks, remote status and next steps in Chinese.
+- 检查分支、暂存区、`git status` 和最近提交。比较历史前先在正确远端执行 `git fetch`。区分可写 fork 与上游仓库。报告离线时的检查限制。每台机器使用独立本地克隆，每个并行任务使用独立 worktree。
+- 保留他人改动。只按路径或差异块暂存目标内容，复核 `git diff --cached`。禁止用 `git add .` 暂存整个工作区。提交信息保持简短，并以 `feat:`、`fix:`、`docs:` 或 `chore:` 开头。
+- 每次大改动只递增一次适用的 fork 版本，更新变更日志并创建本地 Git 提交。保持上游基线版本可辨认；没有变更日志时使用 `docs/CHANGELOG.md`。纯文档改动不改变应用版本。不兼容的变更先与所有者确认。
+- README 保持简短，详细说明放入 `docs/`。临时文件、凭据、录音、签名文件和构建产物不得进入 Git。
+- 交接时记录分支、基线、代码提交号、目标版本、负责人、检查结果和下一步；必要时在 `docs/handoffs/` 下为一项任务维护一份记录。在下一台机器核对提交。本地提交在传输前只存在于本机，交接过程中不要重复递增版本。
+- 推送、合并、打标签、发布或安装需获得明确授权；删除、强推或修改可见性需单独明确授权。推送后核对远端提交。
+- 开发/测试构建与稳定版分开。成为稳定版前必须完成设备测试并获所有者批准。将源码提交、已测安装包、校验值和测试结果单独备份。
+- 用中文报告改动、版本、分支、提交号、测试结果、未测行为、风险、远端状态和下一步。
