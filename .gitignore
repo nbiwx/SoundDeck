@@ -13,3 +13,10 @@ release/
 !.env.example
 *.pem
 *.keystore
+
+# Local keys and certificates
+*.key
+*.p12
+*.jks
+*.pfx
+*.cer
