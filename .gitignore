@@ -6,3 +6,10 @@ release/
 
 # Emitted by `swift build` when coverage instrumentation is on.
 *.profraw
+
+# Local secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.keystore
